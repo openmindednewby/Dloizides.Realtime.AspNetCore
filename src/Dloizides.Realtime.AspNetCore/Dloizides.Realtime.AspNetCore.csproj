@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Dloizides.Realtime.AspNetCore</RootNamespace>
+    <PackageId>Dloizides.Realtime.AspNetCore</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dloizides.Realtime.AspNetCore.Tests" />
+  </ItemGroup>
+</Project>

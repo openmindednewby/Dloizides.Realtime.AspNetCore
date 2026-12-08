@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Dloizides.Realtime.AspNetCore;
 
@@ -9,12 +10,17 @@ public static class LiveServiceCollectionExtensions
         where TResolver : class, ILiveAudienceResolver
     {
         services.AddSignalR();
+        services.AddMetrics();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<LiveOptions>().Configure(options => configure?.Invoke(options));
         services.AddScoped<ILiveAudienceResolver, TResolver>();
         services.AddSingleton<LiveAudienceRegistry>();
+        services.AddSingleton<LiveMetrics>();
         services.AddSingleton<ILivePublisher, HubLivePublisher>();
         services.AddSingleton<LivePollingPublisher>();
         services.AddHostedService(provider => provider.GetRequiredService<LivePollingPublisher>());
+        services.AddSingleton<LiveMembershipCheck>();
+        services.AddHostedService(provider => provider.GetRequiredService<LiveMembershipCheck>());
         return services;
     }
 

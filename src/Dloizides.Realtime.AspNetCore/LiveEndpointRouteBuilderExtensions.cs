@@ -4,9 +4,17 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Dloizides.Realtime.AspNetCore;
 
-/// <summary>Maps the live hub on WebSockets only; a client without a socket falls back to polling.</summary>
+/// <summary>Maps the live hub on WebSockets only; a foreign origin or no audience is refused before the upgrade.</summary>
 public static class LiveEndpointRouteBuilderExtensions
 {
-    public static HubEndpointConventionBuilder MapLiveHub(this IEndpointRouteBuilder endpoints, string pattern) =>
-        endpoints.MapHub<LiveHub>(pattern, options => options.Transports = HttpTransportType.WebSockets);
+    public static HubEndpointConventionBuilder MapLiveHub(this IEndpointRouteBuilder endpoints, string pattern)
+    {
+        var hub = endpoints.MapHub<LiveHub>(pattern, options => options.Transports = HttpTransportType.WebSockets);
+        hub.Add(endpoint =>
+        {
+            if (endpoint.RequestDelegate is { } next)
+                endpoint.RequestDelegate = LiveGate.Wrap(next);
+        });
+        return hub;
+    }
 }

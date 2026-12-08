@@ -7,5 +7,8 @@ public interface ILiveSource
 {
     string Topic { get; }
 
+    /// <summary>How often this topic is read per audience; null uses <see cref="LiveOptions.PollInterval"/>.</summary>
+    TimeSpan? Interval => null;
+
     Task<object?> ReadAsync(string audience, HttpContext member, CancellationToken cancellationToken);
 }

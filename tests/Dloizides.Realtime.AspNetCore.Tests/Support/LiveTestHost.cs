@@ -20,11 +20,21 @@ internal sealed class LiveTestHost : IAsyncDisposable
 
     public ILivePublisher Publisher => _app.Services.GetRequiredService<ILivePublisher>();
 
+    public RevokedAudiences Revoked => _app.Services.GetRequiredService<RevokedAudiences>();
+
+    public LiveMembershipCheck Membership => _app.Services.GetRequiredService<LiveMembershipCheck>();
+
     public static async Task<LiveTestHost> StartAsync()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddLiveUpdates<HeaderAudienceResolver>(options => options.PollInterval = TimeSpan.FromHours(1));
+        builder.Services.AddSingleton<RevokedAudiences>();
+        builder.Services.AddLiveUpdates<HeaderAudienceResolver>(options =>
+        {
+            options.PollInterval = TimeSpan.FromHours(1);
+            options.TickInterval = TimeSpan.FromHours(1);
+            options.ResolveInterval = TimeSpan.FromHours(1);
+        });
         var app = builder.Build();
         app.MapLiveHub("/live");
         await app.StartAsync();

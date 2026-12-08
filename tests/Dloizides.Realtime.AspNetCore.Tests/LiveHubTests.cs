@@ -43,25 +43,38 @@ public sealed class LiveHubTests
     }
 
     [Fact]
-    public async Task Connect_WithoutAudience_ClosesTheConnection()
+    public async Task Connect_WithoutAudience_IsRefusedBeforeTheUpgrade()
     {
         await using var host = await LiveTestHost.StartAsync();
 
-        await using var stranger = await host.ConnectAsync(audience: null);
+        var refused = await Should.ThrowAsync<InvalidOperationException>(() => host.ConnectAsync(audience: null));
 
-        await Closed(stranger).WaitAsync(Wait);
-        stranger.State.ShouldBe(HubConnectionState.Disconnected);
+        refused.Message.ShouldContain("401");
     }
 
     [Fact]
-    public async Task Connect_WithForeignOrigin_ClosesTheConnection()
+    public async Task Connect_WithForeignOrigin_IsRefusedBeforeTheUpgrade()
     {
         await using var host = await LiveTestHost.StartAsync();
 
-        await using var forged = await host.ConnectAsync("tenant:A", origin: "https://evil.example");
+        var refused = await Should.ThrowAsync<InvalidOperationException>(() => host.ConnectAsync("tenant:A", origin: "https://evil.example"));
 
-        await Closed(forged).WaitAsync(Wait);
-        forged.State.ShouldBe(HubConnectionState.Disconnected);
+        refused.Message.ShouldContain("403");
+    }
+
+    [Fact]
+    public async Task Recheck_WhenTheSessionEnded_ClosesTheSocketAndStopsFrames()
+    {
+        await using var host = await LiveTestHost.StartAsync();
+        await using var tenantA = await host.ConnectAsync("tenant:A");
+        var closed = Closed(tenantA);
+        await host.WaitForMemberAsync("tenant:A");
+        host.Revoked.Revoke("tenant:A");
+
+        await host.Membership.RecheckAsync(CancellationToken.None);
+
+        await closed.WaitAsync(Wait);
+        tenantA.State.ShouldBe(HubConnectionState.Disconnected);
     }
 
     private static Task<JsonElement> Receive(HubConnection connection)

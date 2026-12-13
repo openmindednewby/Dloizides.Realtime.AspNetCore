@@ -36,7 +36,7 @@ internal sealed class LiveHub : Hub
         }
         foreach (var audience in audiences)
             await Groups.AddToGroupAsync(Context.ConnectionId, audience, Context.ConnectionAborted);
-        _registry.Join(Context.ConnectionId, new LiveMember(audiences, http, Context.Abort));
+        _registry.Join(Context.ConnectionId, new LiveMember(audiences, LiveMemberSnapshot.Of(http), Context.Abort));
         _metrics.Connected();
         await base.OnConnectedAsync();
     }

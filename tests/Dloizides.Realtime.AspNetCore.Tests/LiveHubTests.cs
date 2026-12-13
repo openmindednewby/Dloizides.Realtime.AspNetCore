@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dloizides.Realtime.AspNetCore.Tests.Support;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR.Client;
 using Shouldly;
 
@@ -75,6 +76,20 @@ public sealed class LiveHubTests
 
         await closed.WaitAsync(Wait);
         tenantA.State.ShouldBe(HubConnectionState.Disconnected);
+    }
+
+    [Fact]
+    public async Task Recheck_WhenTheConnectingRequestIsDisposed_ReadsTheCapturedRequest()
+    {
+        await using var host = await LiveTestHost.StartAsync();
+        await using var tenantA = await host.ConnectAsync("tenant:A");
+        await host.WaitForMemberAsync("tenant:A");
+        foreach (var connecting in host.Revoked.SeenContexts.OfType<DefaultHttpContext>())
+            connecting.Uninitialize();
+
+        await host.Membership.RecheckAsync(CancellationToken.None);
+
+        host.IsMember("tenant:A").ShouldBeTrue();
     }
 
     private static Task<JsonElement> Receive(HubConnection connection)

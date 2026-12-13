@@ -74,6 +74,8 @@ internal sealed class LiveTestHost : IAsyncDisposable
             await Task.Delay(20, timeout.Token);
     }
 
+    public bool IsMember(string audience) => _app.Services.GetRequiredService<LiveAudienceRegistry>().MemberOf(audience) is not null;
+
     public async ValueTask DisposeAsync()
     {
         await _app.StopAsync();
